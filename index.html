@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Flip Deals">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Flip Deals</title>
+<style>
+  :root {
+    --bg: #f2f2f7; --card: #fff; --text: #000; --secondary: #8a8a8e; --tertiary: #c4c4c7;
+    --green: #34c759; --chip: rgba(120,120,128,.12); --seg: #e3e3e8; --seg-on: #fff; --red: #ff3b30;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000; --card: #1c1c1e; --text: #fff; --secondary: #98989f; --tertiary: #48484a;
+            --green: #30d158; --chip: rgba(120,120,128,.24); --seg: #1c1c1e; --seg-on: #636366; --red: #ff453a; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+  body { padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 24px); overflow-x: hidden; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 4px 4px; }
+  h1 { font-size: 34px; font-weight: 700; margin: 0; letter-spacing: .3px; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 22px; border: none; background: var(--card); display: grid; place-items: center;
+    color: var(--text); font-size: 22px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--secondary); font-size: 13px;
+    padding: 10px 4px 16px; background: none; border: none; width: 100%; text-align: left; }
+  .dot { width: 8px; height: 8px; border-radius: 4px; background: var(--green); flex: none; }
+  .dot.warn { background: #ff9f0a; }
+  .seg[hidden] { display: none; }
+  .seg { display: flex; background: var(--seg); border-radius: 10px; padding: 2px; margin-bottom: 14px; }
+  .seg button { flex: 1; border: none; background: none; color: var(--text); font: 500 15px -apple-system, system-ui;
+    padding: 8px 0; border-radius: 8px; }
+  .seg button.on { background: var(--seg-on); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
+  .row { position: relative; margin-bottom: 12px; border-radius: 22px; overflow: hidden; }
+  .row .hide-bg { position: absolute; inset: 0; background: var(--red); color: #fff; display: flex;
+    align-items: center; justify-content: flex-end; padding-right: 24px; font-weight: 600; opacity: 0; }
+  .row.swiping .hide-bg { opacity: 1; }
+  dialog button:focus { outline: none; }
+  .card { position: relative; display: block; background: var(--card); border-radius: 22px; padding: 18px 20px;
+    color: inherit; text-decoration: none; transition: transform .2s ease; touch-action: pan-y; }
+  .card.dim > * { opacity: .55; }
+  .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .model { font-size: 20px; font-weight: 600; }
+  .badge { flex: none; font-size: 15px; font-weight: 700; color: #fff; background: var(--green);
+    padding: 5px 10px; border-radius: 999px; }
+  .badge.none { color: var(--secondary); background: var(--chip); font-weight: 600; }
+  .title { color: var(--secondary); font-size: 15px; margin: 8px 0 10px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  .prices { display: flex; align-items: flex-end; gap: 18px; }
+  .prices small { display: block; color: var(--secondary); font-size: 12px; }
+  .ask { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .resale { font-size: 20px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+  .arrow { margin-left: auto; color: var(--tertiary); font-weight: 600; padding-bottom: 4px; }
+  .where { color: var(--secondary); font-size: 13px; margin-top: 10px; }
+  .empty { text-align: center; color: var(--secondary); padding: 90px 24px; }
+  .empty .big { font-size: 44px; }
+  .empty h2 { color: var(--text); font-size: 22px; margin: 12px 0 6px; }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-50%);
+    background: #1c1c1e; color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 15px; display: none;
+    gap: 16px; align-items: center; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  .toast button { background: none; border: none; color: #0a84ff; font: 600 15px -apple-system, system-ui; }
+  dialog { border: none; border-radius: 16px; padding: 0; width: min(92vw, 420px); background: var(--bg); color: var(--text); }
+  dialog::backdrop { background: rgba(0,0,0,.35); }
+  .sheet { padding: 18px 16px 20px; }
+  .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .sheet-head b { font-size: 17px; }
+  .sheet-head button { border: none; background: none; color: #0a84ff; font: 600 17px -apple-system, system-ui; }
+  .group { background: var(--card); border-radius: 12px; padding: 4px 14px; margin-bottom: 6px; }
+  .group input { width: 100%; border: none; background: none; color: var(--text); padding: 12px 0;
+    font: 16px ui-monospace, Menlo, monospace; outline: none; }
+  .hint { color: var(--secondary); font-size: 12px; margin: 0 4px 18px; }
+  .label { color: var(--secondary); font-size: 13px; margin: 0 4px 6px; text-transform: uppercase; }
+  .line { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: .5px solid var(--chip); font-size: 15px; }
+  .line:last-child { border-bottom: none; }
+  .line span:last-child { color: var(--secondary); }
+  .danger { width: 100%; border: none; background: var(--card); color: var(--red); border-radius: 12px;
+    padding: 13px; font: 16px -apple-system, system-ui; margin-top: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Flip Deals</h1>
+  <button class="icon-btn" id="openSettings" aria-label="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</header>
+<button class="status" id="status" aria-live="polite"></button>
+<div class="seg" id="seg" hidden>
+  <button data-sort="newest" class="on">Newest</button>
+  <button data-sort="profit">Most profit</button>
+</div>
+<main id="list"></main>
+<div class="toast" id="toast"><span>Deal hidden</span><button id="undo">Undo</button></div>
+
+<dialog id="settings">
+  <div class="sheet">
+    <div class="sheet-head"><span></span><b>Settings</b><button id="closeSettings">Done</button></div>
+    <div class="label">Alert feed</div>
+    <div class="group"><input id="topic" placeholder="ntfy topic" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <p class="hint">The same topic you subscribed to in the ntfy app. It stays on this phone only.</p>
+    <div class="label">Resale prices (profit = resale − asking)</div>
+    <div class="group" id="prices"></div>
+    <button class="danger" id="clear">Clear saved deals</button>
+  </div>
+</dialog>
+
+<script>
+// What each model resells for locally. Keep in step with PRICES in build_config.py.
+const MODELS = [
+  ["iphone_17_pro_max", "iPhone 17 Pro Max", 850], ["iphone_17_pro", "iPhone 17 Pro", 720],
+  ["iphone_17", "iPhone 17", 560], ["iphone_16_pro_max", "iPhone 16 Pro Max", 650],
+  ["iphone_16_pro", "iPhone 16 Pro", 540], ["iphone_16", "iPhone 16", 420],
+  ["iphone_15_pro_max", "iPhone 15 Pro Max", 500], ["iphone_15_pro", "iPhone 15 Pro", 420],
+  ["iphone_15", "iPhone 15", 330], ["iphone_14_pro_max", "iPhone 14 Pro Max", 400],
+  ["iphone_14_pro", "iPhone 14 Pro", 340], ["iphone_13_pro_max", "iPhone 13 Pro Max", 300],
+];
+const modelInfo = key => MODELS.find(m => m[0] === key);
+const modelName = key => modelInfo(key)?.[1] ?? key.replace(/_/g, " ");
+const resaleOf = key => modelInfo(key)?.[2];
+
+const $ = id => document.getElementById(id);
+const store = {
+  get topic() { return localStorage.getItem("topic") || ""; },
+  set topic(v) { localStorage.setItem("topic", v.trim()); },
+  get deals() { try { return JSON.parse(localStorage.getItem("deals")) || []; } catch { return []; } },
+  set deals(v) { localStorage.setItem("deals", JSON.stringify(v)); },
+  lastId(topic) { return localStorage.getItem("lastId:" + topic); },
+  setLastId(topic, id) { localStorage.setItem("lastId:" + topic, id); },
+};
+let sort = "newest", loading = false, lastError = null, lastChecked = null, undoDeal = null, undoTimer;
+
+// Only real Marketplace listings, never the monitor's setup test message.
+const isListing = d => d.key !== "test" && /facebook\.com\/marketplace\/item/.test(d.url);
+
+// The monitor's alerts: title "Found 2 new iphone_15_pro from facebook", then per listing
+// "[rating] Title" / "$300, Woodbridge, VA" / "https://facebook.com/marketplace/item/..."
+function parseAlert(title, message, time) {
+  const key = (title.match(/new (\S+)/) || [])[1] || "unknown";
+  const lines = message.split("\n");
+  const out = [];
+  lines.forEach((line, i) => {
+    const url = line.trim();
+    if (i < 2 || !/^https?:\/\//.test(url)) return;
+    const priceLine = lines[i - 1], comma = priceLine.indexOf(", ");
+    const priceText = comma < 0 ? priceLine : priceLine.slice(0, comma);
+    const location = comma < 0 ? "" : priceLine.slice(comma + 2);
+    const price = /free/i.test(priceText) ? 0 : parseInt(priceText.split(".")[0].replace(/\D/g, ""), 10);
+    out.push({ id: url, key, title: lines[i - 2].replace(/^\[[^\]]*\]\s*/, ""), price: isNaN(price) ? null : price,
+               priceText, location, url, time: time * 1000 });
+  });
+  return out;
+}
+
+async function refresh() {
+  const topic = store.topic;
+  if (!topic) { lastError = "Add your ntfy topic in Settings."; render(); return; }
+  loading = true; render();
+  try {
+    const since = store.lastId(topic) || "all";
+    const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}/json?poll=1&since=${encodeURIComponent(since)}`);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const text = await res.text();
+    let fresh = [], lastId = null;
+    for (const line of text.split("\n")) {
+      if (!line.trim()) continue;
+      const msg = JSON.parse(line);
+      if (msg.event !== "message") continue;
+      lastId = msg.id;
+      fresh = fresh.concat(parseAlert(msg.title || "", msg.message || "", msg.time));
+    }
+    if (lastId) store.setLastId(topic, lastId);
+    const known = new Set(store.deals.map(d => d.id));
+    const added = fresh.filter(d => !known.has(d.id) && isListing(d));
+    if (added.length) store.deals = [...store.deals, ...added].sort((a, b) => b.time - a.time);
+    lastError = null; lastChecked = Date.now();
+  } catch (e) {
+    lastError = "Couldn't reach ntfy. Check your connection.";
+  }
+  loading = false; render();
+}
+
+const ago = t => {
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 10) return "now";
+  if (s < 60) return s + " seconds ago";
+  const m = Math.round(s / 60); if (m < 60) return m + (m === 1 ? " minute ago" : " minutes ago");
+  const h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
+  const d = Math.round(h / 24); return d + (d === 1 ? " day ago" : " days ago");
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const profitOf = d => (d.price == null || resaleOf(d.key) == null) ? null : resaleOf(d.key) - d.price;
+
+function render() {
+  const status = $("status");
+  if (loading) status.innerHTML = `<span>Checking for deals…</span>`;
+  else if (lastError) status.innerHTML = `<span class="dot warn"></span><span>${esc(lastError)}</span>`;
+  else if (lastChecked) status.innerHTML = `<span class="dot"></span><span>Watching ${MODELS.length} iPhone models · checked ${ago(lastChecked)}</span>`;
+  else status.innerHTML = `<span>Tap here to check for deals</span>`;
+
+  let deals = store.deals;
+  $("seg").hidden = deals.length === 0;
+  if (sort === "profit") deals = [...deals].sort((a, b) => (profitOf(b) ?? -1e9) - (profitOf(a) ?? -1e9));
+
+  if (!deals.length) {
+    $("list").innerHTML = `<div class="empty"><div class="big">📱</div><h2>No deals yet</h2>
+      When someone near Lorton lists an iPhone cheap enough to flip, it shows up here.</div>`;
+    return;
+  }
+  $("list").innerHTML = deals.map(d => {
+    const p = profitOf(d), resale = resaleOf(d.key), good = p != null && p > 0;
+    return `<div class="row"><div class="hide-bg">Hide</div>
+      <a class="card${good ? "" : " dim"}" href="${esc(d.url)}" target="_blank" rel="noopener" data-id="${esc(d.id)}">
+        <div class="top"><span class="model">${esc(modelName(d.key))}</span>
+          <span class="badge${good ? "" : " none"}">${good ? "+$" + p + " profit" : "No profit"}</span></div>
+        <div class="title">${esc(d.title)}</div>
+        <div class="prices"><div><small>Asking</small><span class="ask">${esc(d.priceText)}</span></div>
+          ${resale ? `<div><small>Resells for</small><span class="resale">~$${resale}</span></div>` : ""}
+          <span class="arrow">↗</span></div>
+        <div class="where">📍 ${esc(d.location)} · ${ago(d.time)}</div>
+      </a></div>`;
+  }).join("");
+  attachSwipe();
+}
+
+// Swipe a card left to hide it, with Undo.
+function attachSwipe() {
+  document.querySelectorAll(".card").forEach(card => {
+    let x0 = null, y0 = null, dx = 0, swiping = false;
+    card.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; swiping = false;
+      card.style.transition = "none"; }, { passive: true });
+    card.addEventListener("touchmove", e => {
+      if (x0 == null) return;
+      const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (!swiping && Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) swiping = true;
+      if (swiping) { card.parentElement.classList.add("swiping"); dx = Math.min(0, mx); card.style.transform = `translateX(${dx}px)`; }
+    }, { passive: true });
+    card.addEventListener("touchend", () => {
+      card.style.transition = "";
+      if (swiping && dx < -110) { card.style.transform = "translateX(-110%)"; setTimeout(() => hide(card.dataset.id), 180); }
+      else { card.style.transform = ""; setTimeout(() => card.parentElement.classList.remove("swiping"), 200); }
+      x0 = null;
+    });
+    card.addEventListener("click", e => { if (swiping) e.preventDefault(); });
+  });
+}
+
+function hide(id) {
+  const deals = store.deals;
+  undoDeal = deals.find(d => d.id === id);
+  store.deals = deals.filter(d => d.id !== id);
+  render();
+  $("toast").style.display = "flex";
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { $("toast").style.display = "none"; undoDeal = null; }, 4000);
+}
+$("undo").onclick = () => {
+  if (undoDeal) store.deals = [...store.deals, undoDeal].sort((a, b) => b.time - a.time);
+  undoDeal = null; $("toast").style.display = "none"; render();
+};
+
+$("seg").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  sort = b.dataset.sort;
+  document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+};
+$("status").onclick = refresh;
+
+$("prices").innerHTML = MODELS.map(m => `<div class="line"><span>${m[1]}</span><span>$${m[2]}</span></div>`).join("");
+$("openSettings").onclick = () => { $("topic").value = store.topic; $("settings").showModal(); };
+$("closeSettings").onclick = () => { store.topic = $("topic").value; $("settings").close(); refresh(); };
+$("clear").onclick = () => { if (confirm("Remove all saved deals from this phone?")) { store.deals = []; render(); } };
+
+// Allow ?topic=... in the link once, then forget it from the address bar.
+const urlTopic = new URLSearchParams(location.search).get("topic");
+if (urlTopic) { store.topic = urlTopic; history.replaceState(null, "", location.pathname); }
+
+store.deals = store.deals.filter(isListing);
+render();
+refresh();
+setInterval(refresh, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+setInterval(() => { if (!loading) render(); }, 30000);
+</script>
+</body>
+</html>
